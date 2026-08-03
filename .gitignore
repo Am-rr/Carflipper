@@ -1,0 +1,10 @@
+# Compteur de visites : donnee privee generee au demarrage, jamais publiee.
+visites.json
+
+# Cache Python : regenere automatiquement, jamais a versionner.
+__pycache__/
+*.pyc
+
+# Releves Turo personnels, s'ils existent : donnee que tu observes toi-meme,
+# pas du code du site.
+observations_turo.json
