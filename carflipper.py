@@ -23,6 +23,44 @@ import signal_marche as sig
 from langues import t
 from donnees_voitures import VOITURES, nom, prix_moyen, tarif_moyen
 
+# =============================================================================
+# VUE PRIVEE DES STATISTIQUES
+# =============================================================================
+# Une fois le site deploye, il n'y a plus d'acces direct au fichier
+# visites.json (il vit sur le serveur de Streamlit Cloud, pas sur ton PC).
+# Cette vue permet de le consulter depuis n'importe ou, en ajoutant
+# ?stats=<ta-cle> a l'adresse du site.
+#
+# La cle vit dans les Secrets de Streamlit Cloud (menu de l'app > Settings >
+# Secrets), jamais dans ce fichier : le depot GitHub est public, donc tout ce
+# qui est ecrit ici serait visible par n'importe qui. Sans cle configuree
+# (par exemple en local, ou si tu n'as rien mis dans les Secrets), cette vue
+# reste desactivee et le site fonctionne normalement.
+#
+# Verifiee AVANT set_page_config et AVANT le comptage de visite : consulter
+# ses propres statistiques ne doit ni compter comme une visite, ni declencher
+# le reste de l'application.
+try:
+    _cle_admin = st.secrets.get("ADMIN_KEY")
+except Exception:
+    _cle_admin = None
+
+if _cle_admin and st.query_params.get("stats") == _cle_admin:
+    st.set_page_config(page_title="CarFlipper — statistiques", page_icon="📊")
+    stats = compteur.lire_stats()
+    st.title("Statistiques de visite")
+    st.caption("Vue privee, accessible uniquement avec la cle dans l'adresse.")
+    st.metric("Total des visites", stats.get("total", 0))
+    par_jour = stats.get("par_jour", {})
+    if par_jour:
+        st.bar_chart(par_jour)
+        st.dataframe(pd.DataFrame(sorted(par_jour.items(), reverse=True),
+                                  columns=["Date", "Visites"]),
+                    hide_index=True, width="stretch")
+    else:
+        st.caption("Aucune visite enregistree pour l'instant.")
+    st.stop()
+
 # Une seule ecriture par visite, pas par clic : Streamlit re-execute tout ce
 # fichier a chaque interaction, donc sans ce garde-fou via session_state,
 # chaque bouton presse compterait comme une nouvelle visite.
