@@ -27,6 +27,23 @@ ou a chaque mise a jour du code. Le compteur repartira alors de zero sans
 avertissement. Si tu veux un compte fiable sur l'hebergement gratuit, il
 faudra un stockage externe (une base de donnees gratuite, un Google Sheet) -
 dis-le si tu veux qu'on y passe plus tard.
+
+CE QUI EST ENREGISTRE EN PLUS : PROVENANCE ET APPAREIL
+--------------------------------------------------------
+Deux informations supplementaires, choisies pour rester utiles sans devenir
+une donnee personnelle identifiable :
+
+    provenance   le DOMAINE d'origine (google.com, reddit.com, "direct" si
+                 tape a la main) - jamais l'URL complete, qui pourrait
+                 contenir une recherche ou un lien prive.
+    appareil     une categorie large (Mobile / Tablette / Ordinateur) -
+                 jamais la chaine User-Agent complete, qui identifie assez
+                 precisement un appareil pour etre consideree sensible.
+
+Ce qui n'est PAS enregistre, et ne le sera pas sans une decision explicite de
+ta part : l'adresse IP et donc la localisation geographique. C'est une
+donnee personnelle au sens de la Loi 25 quebecoise ; l'ajouter changerait ce
+que l'app doit legalement declarer a ses visiteurs.
 """
 
 import json
@@ -38,11 +55,14 @@ FICHIER = Path(__file__).parent / "visites.json"
 
 def _charger():
     if not FICHIER.exists():
-        return {"total": 0, "par_jour": {}}
+        return {"total": 0, "par_jour": {}, "par_provenance": {}, "par_appareil": {}}
     try:
-        return json.loads(FICHIER.read_text(encoding="utf-8"))
+        donnees = json.loads(FICHIER.read_text(encoding="utf-8"))
     except (json.JSONDecodeError, OSError):
-        return {"total": 0, "par_jour": {}}
+        return {"total": 0, "par_jour": {}, "par_provenance": {}, "par_appareil": {}}
+    donnees.setdefault("par_provenance", {})
+    donnees.setdefault("par_appareil", {})
+    return donnees
 
 
 def _sauvegarder(donnees):
@@ -50,16 +70,25 @@ def _sauvegarder(donnees):
                        encoding="utf-8")
 
 
-def enregistrer_visite():
+def _incrementer(compteurs, cle):
+    compteurs[cle] = compteurs.get(cle, 0) + 1
+
+
+def enregistrer_visite(provenance=None, appareil=None):
     """
-    Incremente le compteur total et celui du jour. A appeler UNE SEULE FOIS
-    par session (voir avertissement en tete de fichier).
+    Incremente le compteur total, celui du jour, et si fournis, ceux de
+    provenance et d'appareil. A appeler UNE SEULE FOIS par session (voir
+    avertissement en tete de fichier).
     """
     donnees = _charger()
     donnees["total"] = donnees.get("total", 0) + 1
     jour = datetime.now().strftime("%Y-%m-%d")
     donnees.setdefault("par_jour", {})
-    donnees["par_jour"][jour] = donnees["par_jour"].get(jour, 0) + 1
+    _incrementer(donnees["par_jour"], jour)
+    if provenance:
+        _incrementer(donnees["par_provenance"], provenance)
+    if appareil:
+        _incrementer(donnees["par_appareil"], appareil)
     _sauvegarder(donnees)
     return donnees
 

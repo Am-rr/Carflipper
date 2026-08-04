@@ -45,6 +45,15 @@ try:
 except Exception:
     _cle_admin = None
 
+def _tableau(titre, compteurs):
+    if not compteurs:
+        return
+    st.markdown(f"**{titre}**")
+    st.dataframe(pd.DataFrame(sorted(compteurs.items(), key=lambda p: -p[1]),
+                              columns=["", "Visites"]),
+                hide_index=True, width="stretch")
+
+
 if _cle_admin and st.query_params.get("stats") == _cle_admin:
     st.set_page_config(page_title="CarFlipper — statistiques", page_icon="📊")
     stats = compteur.lire_stats()
@@ -59,13 +68,56 @@ if _cle_admin and st.query_params.get("stats") == _cle_admin:
                     hide_index=True, width="stretch")
     else:
         st.caption("Aucune visite enregistree pour l'instant.")
+    c1, c2 = st.columns(2)
+    with c1:
+        _tableau("Provenance", stats.get("par_provenance", {}))
+    with c2:
+        _tableau("Appareil", stats.get("par_appareil", {}))
     st.stop()
+
+
+def _provenance_visite():
+    """
+    Domaine d'origine du visiteur (google.com, reddit.com...), jamais l'URL
+    complete : elle pourrait contenir une recherche ou un lien prive.
+    "direct" si l'adresse a ete tapee ou collee directement (aucun referent).
+    """
+    try:
+        referent = st.context.headers.get("Referer", "")
+    except Exception:
+        referent = ""
+    if not referent:
+        return "direct"
+    try:
+        from urllib.parse import urlparse
+        return urlparse(referent).netloc or "direct"
+    except Exception:
+        return "autre"
+
+
+def _type_appareil():
+    """
+    Categorie large a partir du User-Agent (Mobile / Tablette / Ordinateur).
+    Jamais la chaine complete : elle identifie assez precisement un appareil
+    pour etre consideree une donnee sensible.
+    """
+    try:
+        ua = (st.context.headers.get("User-Agent", "") or "").lower()
+    except Exception:
+        ua = ""
+    if "ipad" in ua or "tablet" in ua:
+        return "Tablette"
+    if any(m in ua for m in ("mobi", "android", "iphone")):
+        return "Mobile"
+    return "Ordinateur"
+
 
 # Une seule ecriture par visite, pas par clic : Streamlit re-execute tout ce
 # fichier a chaque interaction, donc sans ce garde-fou via session_state,
 # chaque bouton presse compterait comme une nouvelle visite.
 if "visite_comptee" not in st.session_state:
-    compteur.enregistrer_visite()
+    compteur.enregistrer_visite(provenance=_provenance_visite(),
+                                appareil=_type_appareil())
     st.session_state.visite_comptee = True
 
 MARQUE = "CarFlipper"
