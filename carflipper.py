@@ -212,16 +212,28 @@ st.html("""
 <style>
   /* ---------- Elements Streamlit masques en production ----------
      Le bandeau "Deploy", le menu et le pied de page sont des outils de
-     developpement. Un visiteur n'a rien a y faire. */
-  [data-testid="stToolbar"], [data-testid="stDecoration"],
-  [data-testid="stStatusWidget"], #MainMenu, footer { display: none !important; }
+     developpement. Un visiteur n'a rien a y faire.
+
+     BUG CORRIGE : la premiere version cachait tout [data-testid="stToolbar"]
+     en bloc. Mais le bouton qui rouvre la barre laterale une fois repliee
+     (stExpandSidebarButton) vit A L'INTERIEUR de ce meme conteneur — le
+     cacher rendait donc impossible de rouvrir la barre laterale apres
+     l'avoir fermee, sans aucun moyen de revenir en arriere. On cible
+     desormais precisement les DEUX boutons a cacher (Deploy, menu), en
+     laissant le reste de la barre d'outils intact et fonctionnel. */
+  [data-testid="stAppDeployButton"], [data-testid="stMainMenu"],
+  [data-testid="stDecoration"], [data-testid="stStatusWidget"],
+  #MainMenu, footer { display: none !important; }
 
   /* BUG CORRIGE : l'en-tete fixe de Streamlit est transparent mais couvre
      toute la largeur en haut de page. Il interceptait les clics destines au
      selecteur de langue, qui paraissait donc mort alors qu'il fonctionnait.
-     On le rend transparent aux clics, en gardant ses propres boutons actifs. */
-  [data-testid="stAppHeader"] {
+     On le rend transparent aux clics, en gardant ses propres boutons actifs.
+     Deux testids selon la version de Streamlit (stHeader est celui observe
+     en 1.60 ; stAppHeader est garde pour resister a un changement futur). */
+  [data-testid="stHeader"], [data-testid="stAppHeader"] {
       pointer-events: none; background: transparent !important; }
+  [data-testid="stHeader"] button, [data-testid="stHeader"] a,
   [data-testid="stAppHeader"] button,
   [data-testid="stAppHeader"] a { pointer-events: auto; }
 
