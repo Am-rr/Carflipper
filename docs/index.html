@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CarFlipper — Faut-il acheter, louer sur Turo ou revendre une voiture au Québec ?</title>
+<meta name="description" content="CarFlipper compare 31 modèles de véhicules sur 11 années selon trois usages : achat personnel, location Turo, revente rapide. Données publiques (NHTSA, SAAQ, Équité Association), méthode documentée, 0 donnée simulée.">
+<link rel="canonical" href="https://am-rr.github.io/Carflipper/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="CarFlipper — Quelle voiture acheter, louer ou revendre au Québec ?">
+<meta property="og:description" content="Comparateur de 31 véhicules sur 11 années-modèles, pour trois usages : garder, louer sur Turo, ou revendre rapidement. Sources publiques, méthode transparente.">
+<meta property="og:url" content="https://am-rr.github.io/Carflipper/">
+<meta property="og:locale" content="fr_CA">
+<meta name="robots" content="index, follow">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2222%22 fill=%22%230052FF%22/><text x=%2250%22 y=%2266%22 font-size=%2255%22 font-family=%22Arial%22 font-weight=%22900%22 fill=%22white%22 text-anchor=%22middle%22>CF</text></svg>">
+<link rel="stylesheet" href="style.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "CarFlipper",
+  "applicationCategory": "FinanceApplication",
+  "operatingSystem": "Web",
+  "url": "https://am-rr.github.io/Carflipper/",
+  "description": "Outil de comparaison de rentabilité automobile au Québec : achat individuel, location Turo, revente rapide. 31 modèles, 11 années-modèles chacun.",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "CAD" },
+  "areaServed": { "@type": "State", "name": "Québec" },
+  "author": { "@type": "Person", "name": "Am-rr" }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Quelle est la différence entre les trois analyses de CarFlipper ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Une voiture ne se juge pas de la même façon selon ce qu'on veut en faire. En acquisition personnelle, la fiabilité pèse 30 % du score car sur 5 à 10 ans une panne majeure efface tous les autres avantages. En location Turo, le revenu pèse 30 % et la fiabilité tombe à 15 %. En revente rapide, la fiabilité disparaît presque puisqu'en deux mois de détention il n'arrive généralement rien : ce qui compte est la marge de négociation et la vitesse de revente." }
+    },
+    {
+      "@type": "Question",
+      "name": "Pourquoi une voiture usagée peut-elle rapporter plus qu'une neuve sur Turo ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Parce que le prix d'achat s'effondre beaucoup plus vite que le tarif de location. Exemple réel dans l'outil : un Toyota RAV4 2026 coûte 55 000 $ et se loue 90 $/jour, alors qu'un RAV4 2019 coûte 22 600 $ (59 % moins cher) mais se loue encore 76 $/jour (seulement 16 % moins cher). Le rendement sur capital passe de 5,6 % à 12,2 %." }
+    },
+    {
+      "@type": "Question",
+      "name": "Pourquoi presque tous les flips automobiles sont-ils perdants au Québec ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Depuis le 1er janvier 2025, la SAAQ calcule la TVQ sur la valeur estimative du Guide Hebdo lors d'une transaction entre particuliers, et non sur le prix réellement payé, sauf si celui-ci est supérieur. Un rabais de négociation ne réduit donc pas la taxe : il faut négocier entre 15 % et 21 % sous la valeur du marché selon le modèle, juste pour atteindre le seuil de rentabilité." }
+    },
+    {
+      "@type": "Question",
+      "name": "D'où viennent les données de CarFlipper ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Consumer Reports, Canadian Black Book, Équité Association, le Groupement des assureurs automobiles, la SAAQ, Revenu Québec, l'Agence du revenu du Canada et Turo pour les données de marché ; la National Highway Traffic Safety Administration (NHTSA) pour l'indice de fiabilité, construit à partir des rappels de sécurité réels plutôt qu'une notation commerciale sous licence. Chaque valeur est étiquetée sourcée, convertie ou estimée." }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+
+<header class="entete">
+  <div class="enveloppe rangee">
+    <a class="marque" href="index.html"><span class="logo">CF</span>CarFlipper</a>
+    <nav class="principale">
+      <a href="achat-individuel.html">Achat personnel</a>
+      <a href="location-turo.html">Location Turo</a>
+      <a href="flip-automobile.html">Flip</a>
+      <a href="methode.html">Méthode</a>
+      <a href="faq.html">FAQ</a>
+    </nav>
+    <a class="bouton bouton-primaire" href="https://carflipper-qtjudsa2bqr6cvwbpbxvz4.streamlit.app/">Ouvrir l'outil</a>
+  </div>
+</header>
+
+<main>
+  <section class="hero enveloppe">
+    <p class="region"><i></i>Région couverte : Québec</p>
+    <h1>Faut-il acheter, louer sur Turo ou revendre cette voiture ?</h1>
+    <p class="dek">CarFlipper compare 31 modèles de véhicules sur 11 années-modèles chacun,
+    selon trois usages distincts. Un même véhicule peut être excellent pour un usage et
+    catastrophique pour un autre — ce qui compte dépend entièrement de ce que tu comptes
+    en faire.</p>
+    <div class="actions">
+      <a class="bouton bouton-primaire" href="https://carflipper-qtjudsa2bqr6cvwbpbxvz4.streamlit.app/">Comparer les 31 modèles</a>
+      <a class="bouton" href="methode.html" style="color:var(--texte)">Voir la méthode</a>
+    </div>
+  </section>
+
+  <div class="enveloppe">
+    <div class="stats">
+      <div><div class="v">31</div><div class="l">modèles analysés</div></div>
+      <div><div class="v">341</div><div class="l">combinaisons modèle-année</div></div>
+      <div><div class="v">3</div><div class="l">usages distincts</div></div>
+      <div><div class="v">0</div><div class="l">donnée simulée</div></div>
+    </div>
+  </div>
+
+  <section class="section enveloppe">
+    <p class="eyebrow">Trois cadres d'analyse</p>
+    <h2>Le même véhicule, trois verdicts différents</h2>
+    <p class="chapeau">Chaque mode a ses propres critères et ses propres poids. Une BMW Série 3,
+    par exemple, termine dernière sur 31 en achat personnel — et remonte nettement en flip,
+    précisément parce qu'elle se déprécie vite et laisse de la place à la négociation.</p>
+
+    <div class="grille-cartes" style="margin-top:2.2rem">
+      <a class="carte" href="achat-individuel.html">
+        <div class="num">01</div>
+        <h3>Acquisition personnelle</h3>
+        <p>Détention de 5 à 10 ans. La fiabilité pèse 30 % du score : sur cette durée, une panne
+        majeure efface tous les autres avantages.</p>
+        <span class="lien">Voir l'analyse →</span>
+      </a>
+      <a class="carte" href="location-turo.html">
+        <div class="num">02</div>
+        <h3>Location sur Turo</h3>
+        <p>Revenu récurrent par location entre particuliers. Le tarif journalier et le risque de
+        vol pèsent 55 % du score à eux deux.</p>
+        <span class="lien">Voir l'analyse →</span>
+      </a>
+      <a class="carte" href="flip-automobile.html">
+        <div class="num">03</div>
+        <h3>Revente rapide (flip)</h3>
+        <p>Détention de 1 à 12 mois. La fiscalité québécoise change tout le calcul — voir pourquoi
+        la plupart des flips sont structurellement perdants.</p>
+        <span class="lien">Voir l'analyse →</span>
+      </a>
+    </div>
+  </section>
+
+  <section class="section enveloppe" style="padding-top:0">
+    <p class="eyebrow">Aperçu</p>
+    <h2>Trois questions qu'on nous pose en premier</h2>
+
+    <div class="question">
+      <h3>Pourquoi une voiture usagée peut-elle rapporter plus qu'une neuve ?</h3>
+      <p class="reponse">Le prix d'achat s'effondre beaucoup plus vite que le tarif de location.
+      Un Toyota RAV4 2019 coûte 59 % moins cher qu'un modèle 2026, mais ne se loue que 16 %
+      moins cher — un écart qui fait presque doubler le rendement sur capital, de 5,6 % à 12,2 %.</p>
+    </div>
+
+    <div class="question">
+      <h3>Pourquoi presque tous les flips automobiles sont-ils perdants au Québec ?</h3>
+      <p class="reponse">Depuis le 1<sup>er</sup> janvier 2025, la TVQ sur une transaction entre
+      particuliers se calcule sur la valeur estimative du Guide Hebdo de la SAAQ, pas sur le prix
+      réellement payé. Négocier un rabais ne réduit donc pas la taxe : il faut négocier entre
+      15 % et 21 % sous la valeur du marché, selon le modèle, juste pour ne pas perdre d'argent.</p>
+    </div>
+
+    <div class="question">
+      <h3>D'où viennent les données ?</h3>
+      <p class="reponse">Consumer Reports, Canadian Black Book, Équité Association, le GAA, la
+      SAAQ, Revenu Québec, l'ARC et Turo pour les données de marché — et la NHTSA (agence
+      fédérale américaine) pour l'indice de fiabilité, construit à partir des rappels de sécurité
+      réels plutôt qu'une notation commerciale sous licence. <a href="methode.html">Détail complet
+      de la méthode →</a></p>
+    </div>
+
+    <p style="margin-top:1.5rem"><a href="faq.html">Voir les 10 questions fréquentes →</a></p>
+  </section>
+</main>
+
+<footer class="pied">
+  <div class="enveloppe">
+    <div class="rangee">
+      <a class="marque" href="index.html"><span class="logo">CF</span>CarFlipper</a>
+      <nav>
+        <a href="achat-individuel.html">Achat personnel</a>
+        <a href="location-turo.html">Location Turo</a>
+        <a href="flip-automobile.html">Flip</a>
+        <a href="methode.html">Méthode et sources</a>
+        <a href="faq.html">Questions fréquentes</a>
+      </nav>
+    </div>
+    <p class="legal">CarFlipper est un outil de comparaison, pas un conseil financier, fiscal ou
+    juridique. Les projections reposent en partie sur des formules d'estimation et des données
+    de marché générales. Avant tout engagement financier, fais inspecter le véhicule et
+    obtiens un rapport d'historique. © 2026 CarFlipper.</p>
+  </div>
+</footer>
+
+</body>
+</html>

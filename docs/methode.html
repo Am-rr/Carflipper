@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Méthode et sources de CarFlipper — comment les scores sont calculés</title>
+<meta name="description" content="D'où viennent les données de CarFlipper, comment l'indice de fiabilité est construit à partir des rappels NHTSA, quelles sont les limites connues et les bugs déjà corrigés. Méthode entièrement documentée.">
+<link rel="canonical" href="https://am-rr.github.io/Carflipper/methode.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Méthode et sources de CarFlipper">
+<meta property="og:description" content="Comment les scores sont calculés, d'où viennent les données, et quelles sont les limites connues — documenté sans rien cacher.">
+<meta property="og:url" content="https://am-rr.github.io/Carflipper/methode.html">
+<meta property="og:locale" content="fr_CA">
+<meta name="robots" content="index, follow">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2222%22 fill=%22%230052FF%22/><text x=%2250%22 y=%2266%22 font-size=%2255%22 font-family=%22Arial%22 font-weight=%22900%22 fill=%22white%22 text-anchor=%22middle%22>CF</text></svg>">
+<link rel="stylesheet" href="style.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "CarFlipper", "item": "https://am-rr.github.io/Carflipper/" },
+    { "@type": "ListItem", "position": 2, "name": "Méthode", "item": "https://am-rr.github.io/Carflipper/methode.html" }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Pourquoi CarFlipper n'utilise-t-il pas les notes Consumer Reports pour la fiabilité ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Les notes de fiabilité Consumer Reports sont une donnée propriétaire sous licence, non librement redistribuable. CarFlipper construit plutôt son propre indice à partir des rappels de sécurité déposés auprès de la NHTSA, une agence fédérale américaine, dont les données sont publiques." }
+    },
+    {
+      "@type": "Question",
+      "name": "Que signifient les badges sourcé, converti et estimé dans l'outil ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Sourcé signifie que le chiffre provient directement d'une source publiée (SAAQ, NHTSA, Équité Association, etc.). Converti signifie qu'une donnée qualitative a été transformée en valeur numérique selon une règle documentée. Estimé signifie qu'aucune source publique n'existe et qu'une hypothèse raisonnable a été posée, toujours indiquée comme telle plutôt que présentée comme un fait." }
+    },
+    {
+      "@type": "Question",
+      "name": "CarFlipper a-t-il des limites connues ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Oui, documentées sans les cacher : l'indice de fiabilité NHTSA ne couvre que le marché américain (proche mais non identique au marché canadien), certains constructeurs déposent leurs rappels sous des noms de code de finition plutôt que sous le nom commercial, et plusieurs coûts (assurance, entretien) reposent sur des moyennes de marché plutôt que sur un devis personnalisé." }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+
+<header class="entete">
+  <div class="enveloppe rangee">
+    <a class="marque" href="index.html"><span class="logo">CF</span>CarFlipper</a>
+    <nav class="principale">
+      <a href="achat-individuel.html">Achat personnel</a>
+      <a href="location-turo.html">Location Turo</a>
+      <a href="flip-automobile.html">Flip</a>
+      <a href="methode.html" aria-current="page">Méthode</a>
+      <a href="faq.html">FAQ</a>
+    </nav>
+    <a class="bouton bouton-primaire" href="https://carflipper-qtjudsa2bqr6cvwbpbxvz4.streamlit.app/">Ouvrir l'outil</a>
+  </div>
+</header>
+
+<main class="enveloppe">
+  <p class="fil-ariane"><a href="index.html">CarFlipper</a> / Méthode</p>
+
+  <section class="hero" style="padding-top:0">
+    <h1>Comment les scores sont calculés — sans rien cacher</h1>
+    <p class="dek">CarFlipper n'invente aucune donnée. Chaque chiffre est soit sourcé, soit
+    converti à partir d'une source qualitative selon une règle documentée, soit clairement
+    étiqueté comme une estimation. Cette page explique la méthode en détail, y compris ses
+    limites et les erreurs déjà trouvées et corrigées.</p>
+  </section>
+
+  <section class="section-serree">
+    <div class="question">
+      <h2>D'où viennent les données ?</h2>
+      <div class="table-scroll">
+        <table class="propre">
+          <thead><tr><th>Source</th><th>Utilisée pour</th></tr></thead>
+          <tbody>
+            <tr><td>NHTSA (National Highway Traffic Safety Administration)</td><td>Indice de fiabilité, construit à partir des rappels de sécurité réels</td></tr>
+            <tr><td>SAAQ / Guide Hebdo</td><td>Valeur estimative des véhicules, calcul de la TVQ</td></tr>
+            <tr><td>Revenu Québec / Agence du revenu du Canada</td><td>Règles fiscales applicables à l'achat-revente entre particuliers</td></tr>
+            <tr><td>Canadian Black Book</td><td>Rétention de valeur et dépréciation</td></tr>
+            <tr><td>Équité Association</td><td>Statistiques de vol de véhicules au Canada</td></tr>
+            <tr><td>Groupement des assureurs automobiles (GAA)</td><td>Estimation des primes d'assurance</td></tr>
+            <tr><td>Turo</td><td>Structure de commission et tarifs de location de référence</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="question">
+      <h2>Pourquoi ne pas utiliser les notes Consumer Reports pour la fiabilité ?</h2>
+      <p class="reponse">Parce que ces notes sont une donnée <strong>propriétaire sous
+      licence</strong>, non librement redistribuable dans un outil public. Plutôt que de
+      contourner cette limite, CarFlipper construit son propre indice à partir d'une source
+      entièrement publique : les rappels de sécurité déposés par les constructeurs auprès de la
+      NHTSA, l'agence fédérale américaine de sécurité routière.</p>
+    </div>
+
+    <div class="question">
+      <h2>Comment l'indice de fiabilité NHTSA est-il construit ?</h2>
+      <p class="reponse">Pour chaque véhicule et chaque année-modèle, l'outil interroge l'API
+      publique de la NHTSA et récupère tous les rappels déposés. Chaque rappel est pondéré selon
+      sa gravité — un défaut moteur, de direction ou de freinage pèse dix fois plus qu'un défaut
+      d'étiquetage ou de documentation. Le nombre et la sévérité des rappels sur les dix dernières
+      années sont ensuite convertis en note sur 10.</p>
+      <p class="reponse attenuee">Cette méthode mesure des défauts de conception reconnus
+      officiellement par le constructeur — ce n'est pas la même chose qu'une enquête de
+      satisfaction auprès des propriétaires, et les deux ne sont donc pas directement
+      comparables.</p>
+    </div>
+
+    <div class="question">
+      <h2>Que signifient les badges sourcé / converti / estimé ?</h2>
+      <p class="reponse">Chaque donnée affichée dans l'outil porte une étiquette de confiance :</p>
+      <ul>
+        <li><strong>Sourcé</strong> — provient directement d'une source publiée et vérifiable (NHTSA, SAAQ, Équité Association...).</li>
+        <li><strong>Converti</strong> — une donnée qualitative (ex. « fiabilité excellente ») transformée en valeur numérique selon une règle fixe et documentée.</li>
+        <li><strong>Estimé</strong> — aucune source publique fiable n'existe pour ce point précis ; une hypothèse raisonnable est posée et clairement identifiée comme telle, jamais présentée comme un fait.</li>
+      </ul>
+      <p class="reponse">Ce système existe pour une raison simple : un outil de comparaison qui
+      ne distingue pas ce qu'il sait de ce qu'il devine n'est pas honnête envers qui l'utilise.</p>
+    </div>
+
+    <div class="question">
+      <h2>Quelles erreurs ont déjà été trouvées et corrigées ?</h2>
+      <p class="reponse">Trois exemples concrets, documentés plutôt que cachés :</p>
+      <ul>
+        <li><strong>Constructeurs qui déposent sous un nom de code</strong> — BMW et Lexus n'enregistrent pas toujours leurs rappels NHTSA sous le nom commercial (« Série 3 »), mais sous un code de finition interne. Une correspondance explicite a dû être construite modèle par modèle pour éviter de sous-compter leurs rappels.</li>
+        <li><strong>Contamination entre motorisations</strong> — un même nom de modèle peut désigner plusieurs motorisations distinctes (essence, hybride, PHEV) avec des historiques de rappels différents ; un filtrage par motorisation a été ajouté pour ne pas mélanger les profils de fiabilité.</li>
+        <li><strong>Réponse HTTP 400 de l'API NHTSA</strong> — l'API renvoie une erreur HTTP 400 avec un compteur à zéro quand aucun rappel n'existe pour une combinaison donnée, plutôt qu'une réponse vide standard. Confirmé et traité comme un résultat légitime de zéro rappel, pas comme une panne d'API.</li>
+      </ul>
+    </div>
+
+    <div class="question">
+      <h2>Quelles sont les limites connues ?</h2>
+      <ul>
+        <li>L'indice NHTSA couvre le marché américain — proche du marché canadien pour la plupart des modèles, mais non identique (options, réglementations locales).</li>
+        <li>Les coûts d'assurance et d'entretien reposent sur des moyennes de marché, pas sur un devis personnalisé pour un profil de conducteur précis.</li>
+        <li>Les projections de revenu Turo utilisent des tarifs de référence par catégorie de véhicule ; Turo ne publie pas d'API permettant de récupérer les tarifs réels annonce par annonce, et aucune extraction automatisée du site n'est effectuée.</li>
+        <li>Les règles fiscales évoluent — la règle de la valeur estimative SAAQ citée sur ce site est celle en vigueur depuis le 1<sup>er</sup> janvier 2025 ; vérifie toujours l'information à jour auprès de Revenu Québec avant une transaction.</li>
+      </ul>
+    </div>
+
+    <div class="encadre">
+      <b>Principe directeur</b>
+      Aucune donnée n'est inventée pour combler un manque. Quand une source publique fiable
+      n'existe pas, l'outil le dit — plutôt que d'afficher un chiffre à l'apparence précise mais
+      sans fondement.
+    </div>
+
+    <p style="margin-top:2rem"><a class="bouton bouton-primaire" href="https://carflipper-qtjudsa2bqr6cvwbpbxvz4.streamlit.app/">Voir les scores dans l'outil →</a></p>
+  </section>
+</main>
+
+<footer class="pied">
+  <div class="enveloppe">
+    <div class="rangee">
+      <a class="marque" href="index.html"><span class="logo">CF</span>CarFlipper</a>
+      <nav>
+        <a href="achat-individuel.html">Achat personnel</a>
+        <a href="location-turo.html">Location Turo</a>
+        <a href="flip-automobile.html">Flip</a>
+        <a href="methode.html">Méthode et sources</a>
+        <a href="faq.html">Questions fréquentes</a>
+      </nav>
+    </div>
+    <p class="legal">CarFlipper est un outil de comparaison, pas un conseil financier, fiscal ou
+    juridique. © 2026 CarFlipper.</p>
+  </div>
+</footer>
+
+</body>
+</html>

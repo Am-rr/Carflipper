@@ -1,0 +1,159 @@
+/*
+  CarFlipper — feuille de style partagee du site vitrine (docs/)
+  =================================================================
+  Reprend exactement la palette et le langage visuel de l'application
+  elle-meme (memes tokens que carflipper.py), pour que le site vitrine et
+  l'outil ne fassent qu'un seul produit aux yeux du visiteur.
+
+  Polices systeme uniquement (aucune police externe) : pas de risque de
+  chargement casse, et surtout un temps de chargement quasi instantane -
+  ce qui compte reellement pour le referencement (Core Web Vitals).
+*/
+
+:root {
+  --fond: #ffffff; --surface: #F5F8FA; --surface2: #EEF2F6;
+  --texte: #0A0B0D; --attenue: #5B616E;
+  --trait: rgba(10,11,13,.09); --trait-fort: rgba(10,11,13,.16);
+  --accent: #0052FF; --accent-survol: #0040C5;
+  --positif: #098551; --positif-fond: #EDF7F2;
+  --ombre: 0 8px 30px rgba(0,0,0,.07);
+  --rayon: 1.25rem;
+  --sans: ui-sans-serif, -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", "Cascadia Code", "Consolas", "Roboto Mono", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fond: #0A0B0D; --surface: #16181D; --surface2: #1E2128;
+    --texte: #F5F7FA; --attenue: #8A919E;
+    --trait: rgba(255,255,255,.10); --trait-fort: rgba(255,255,255,.20);
+    --accent: #4C86FF; --accent-survol: #6E9CFF;
+    --positif: #2FBE81; --positif-fond: rgba(47,190,129,.14);
+    --ombre: 0 8px 34px rgba(0,0,0,.55);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; background: var(--fond); color: var(--texte);
+  font-family: var(--sans); line-height: 1.65; -webkit-font-smoothing: antialiased;
+}
+img { max-width: 100%; display: block; }
+a { color: var(--accent); }
+h1, h2, h3 { letter-spacing: -.025em; text-wrap: balance; line-height: 1.18; }
+.enveloppe { max-width: 68rem; margin: 0 auto; padding: 0 1.5rem; }
+.colonne-texte { max-width: 42rem; }
+
+/* ---------- En-tete ---------- */
+.entete { border-bottom: 1px solid var(--trait); position: sticky; top: 0;
+          background: color-mix(in srgb, var(--fond) 88%, transparent);
+          backdrop-filter: blur(10px); z-index: 20; }
+.entete .rangee { display: flex; align-items: center; justify-content: space-between;
+                  padding: 1rem 0; }
+.marque { display: flex; align-items: center; gap: .55rem; font-weight: 800;
+          font-size: 1.1rem; letter-spacing: -.03em; text-decoration: none;
+          color: var(--texte); }
+.marque .logo { width: 1.6rem; height: 1.6rem; border-radius: .5rem;
+                background: var(--accent); color: #fff; display: flex;
+                align-items: center; justify-content: center; font-size: .78rem;
+                font-weight: 800; flex-shrink: 0; }
+nav.principale { display: flex; gap: 1.8rem; }
+nav.principale a { color: var(--attenue); text-decoration: none; font-size: .92rem;
+                   font-weight: 550; }
+nav.principale a:hover, nav.principale a[aria-current="page"] { color: var(--texte); }
+.bouton { display: inline-flex; align-items: center; gap: .4rem; font-weight: 650;
+          font-size: .92rem; padding: .65rem 1.3rem; border-radius: 99px;
+          text-decoration: none; border: none; cursor: pointer; }
+.bouton-primaire { background: var(--accent); color: #fff; }
+.bouton-primaire:hover { background: var(--accent-survol); }
+
+/* ---------- Sections ---------- */
+.section { padding: 4.5rem 0; }
+.section-serree { padding: 2.5rem 0; }
+.eyebrow { font-family: var(--mono); font-size: .72rem; font-weight: 650;
+           letter-spacing: .14em; text-transform: uppercase; color: var(--accent);
+           margin: 0 0 .9rem; }
+.section h2 { font-size: clamp(1.5rem, 3vw, 2.1rem); font-weight: 780; margin: 0 0 .8rem; }
+.chapeau { font-size: 1.02rem; color: var(--attenue); max-width: 46rem; margin: 0; }
+
+/* ---------- Heros ---------- */
+.hero { padding: 4.5rem 0 3.5rem; }
+.hero h1 { font-size: clamp(2rem, 4.6vw, 3.1rem); font-weight: 800; margin: 0 0 1.1rem;
+           max-width: 22ch; }
+.hero .dek { font-size: 1.12rem; color: var(--attenue); max-width: 42rem;
+             margin: 0 0 2rem; }
+.hero .actions { display: flex; gap: .9rem; flex-wrap: wrap; }
+.hero .region { display: inline-flex; align-items: center; gap: .5rem;
+                font-size: .78rem; font-weight: 600; padding: .32rem .85rem;
+                border-radius: 99px; border: 1px solid var(--trait);
+                color: var(--attenue); margin-bottom: 1.4rem; }
+.hero .region i { width: 6px; height: 6px; border-radius: 50%; background: var(--positif); }
+
+/* ---------- Cartes numerotees (les 3 modes) ---------- */
+.grille-cartes { display: grid; gap: 1.5rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+.carte { background: var(--fond); border: 1px solid var(--trait); border-radius: var(--rayon);
+         padding: 1.9rem 1.8rem; text-decoration: none; color: inherit; display: block;
+         transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
+.carte:hover { transform: translateY(-4px); box-shadow: var(--ombre); border-color: var(--trait-fort); }
+.carte .num { width: 2.3rem; height: 2.3rem; border-radius: 50%; background: var(--surface);
+              border: 1px solid var(--trait); color: var(--attenue); font-family: var(--mono);
+              font-size: .78rem; font-weight: 650; display: flex; align-items: center;
+              justify-content: center; margin-bottom: 1.2rem; }
+.carte h3 { font-size: 1.2rem; font-weight: 720; margin: 0 0 .55rem; }
+.carte p { font-size: .89rem; color: var(--attenue); margin: 0 0 1rem; }
+.carte .lien { font-size: .86rem; font-weight: 650; color: var(--accent); }
+
+/* ---------- Blocs de contenu (reponses AEO) ---------- */
+.question { margin: 0 0 2.4rem; }
+.question h2, .question h3 { font-size: 1.18rem; font-weight: 720; margin: 0 0 .7rem; }
+.question ul { margin: .4rem 0 0; padding-left: 1.2rem; }
+.question li { margin: .35rem 0; font-size: .95rem; }
+.reponse { font-size: .97rem; color: var(--texte); }
+.reponse.attenuee { color: var(--attenue); }
+
+/* ---------- Statistiques ---------- */
+.stats { display: flex; flex-wrap: wrap; gap: 2.6rem; padding: 2.4rem 0;
+         border-top: 1px solid var(--trait); border-bottom: 1px solid var(--trait); }
+.stats div { text-align: left; }
+.stats .v { font-size: 1.7rem; font-weight: 800; letter-spacing: -.04em;
+            font-variant-numeric: tabular-nums; }
+.stats .l { font-size: .72rem; color: var(--attenue); margin-top: .3rem; }
+
+/* ---------- Tableaux ---------- */
+.table-scroll { overflow-x: auto; margin: 1.2rem 0; }
+table.propre { border-collapse: collapse; width: 100%; font-size: .88rem; }
+table.propre th { text-align: left; font-weight: 650; color: var(--attenue);
+                  font-size: .75rem; text-transform: uppercase; letter-spacing: .04em;
+                  padding: .5rem .8rem; border-bottom: 1px solid var(--trait-fort); }
+table.propre td { padding: .55rem .8rem; border-bottom: 1px solid var(--trait); }
+
+/* ---------- Alerte / encadre ---------- */
+.encadre { border-left: 3px solid var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent);
+           padding: 1rem 1.3rem; border-radius: 0 .6rem .6rem 0; font-size: .92rem; margin: 1.3rem 0; }
+.encadre.avertissement { border-left-color: #dc2626;
+                         background: color-mix(in srgb, #dc2626 8%, transparent); }
+.encadre b { display: block; font-size: .72rem; text-transform: uppercase;
+             letter-spacing: .06em; color: var(--accent); margin-bottom: .4rem;
+             font-family: var(--mono); }
+.encadre.avertissement b { color: #dc2626; }
+
+/* ---------- Fil d'ariane ---------- */
+.fil-ariane { font-size: .82rem; color: var(--attenue); margin: 1.4rem 0 1.8rem; }
+.fil-ariane a { color: var(--attenue); text-decoration: none; }
+.fil-ariane a:hover { color: var(--accent); }
+
+/* ---------- Pied de page ---------- */
+footer.pied { border-top: 1px solid var(--trait); padding: 3rem 0; margin-top: 3rem; }
+footer.pied .rangee { display: flex; flex-wrap: wrap; justify-content: space-between;
+                      gap: 2rem; }
+footer.pied nav { display: flex; flex-direction: column; gap: .6rem; }
+footer.pied nav a { color: var(--attenue); text-decoration: none; font-size: .88rem; }
+footer.pied nav a:hover { color: var(--texte); }
+footer.pied .legal { font-size: .78rem; color: var(--attenue); max-width: 34rem;
+                     margin-top: 2rem; line-height: 1.6; }
+
+@media (max-width: 640px) {
+  nav.principale { display: none; }
+  .hero { padding: 2.8rem 0 2rem; }
+  .section { padding: 3rem 0; }
+}
