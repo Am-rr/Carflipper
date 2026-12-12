@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Photo → Gemini</string>
+    <string name="tile_label">Photo → Gemini</string>
+    <string name="accessibility_description">Détecte uniquement les boutons de volume pour déclencher la photo. Ne lit aucun contenu de l\'écran.</string>
+</resources>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Thème sombre aux tons chauds (mêmes couleurs que Palette dans Ui.kt). -->
+    <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:colorBackground">#1F1E1D</item>
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:statusBarColor">#1F1E1D</item>
+        <item name="android:navigationBarColor">#1F1E1D</item>
+        <item name="android:colorPrimary">#1F1E1D</item>
+        <item name="android:colorPrimaryDark">#1F1E1D</item>
+        <item name="android:colorAccent">#D97757</item>
+        <item name="android:colorControlActivated">#D97757</item>
+        <item name="android:colorControlNormal">#A6A39A</item>
+        <item name="android:textColorPrimary">#F0EEE6</item>
+        <item name="android:textColorSecondary">#A6A39A</item>
+        <item name="android:textColorHint">#77746C</item>
+    </style>
+</resources>
