@@ -32,6 +32,10 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".HistoryActivity"
+            android:exported="false" />
+
         <!-- Service qui garde la caméra autorisée en arrière-plan, envoie à Gemini et lit la réponse -->
         <service
             android:name=".CaptureService"

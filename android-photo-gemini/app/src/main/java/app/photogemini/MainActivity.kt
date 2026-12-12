@@ -18,6 +18,7 @@ import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.RadioGroup
 import android.widget.ScrollView
+import android.widget.SeekBar
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
@@ -48,11 +49,25 @@ class MainActivity : Activity() {
     private lateinit var apiKey: EditText
     private lateinit var model: EditText
     private lateinit var prompt: EditText
-    private lateinit var speak: Switch
     private lateinit var vibrate: Switch
     private lateinit var volUp: RadioButton
     private lateinit var volDown: RadioButton
     private val modelChips = mutableListOf<Pair<String, TextView>>()
+
+    // Carte « voix »
+    private lateinit var speak: Switch
+    private lateinit var voiceGemini: RadioButton
+    private lateinit var voicePhone: RadioButton
+    private lateinit var waitSound: Switch
+    private lateinit var rateBar: SeekBar
+    private lateinit var rateLabel: TextView
+    private var selectedVoice = ""
+    private val voiceChips = mutableListOf<Pair<String, TextView>>()
+    // Créés seulement si on appuie sur « Écouter un exemple ».
+    private val previewVoiceLazy = lazy { GeminiVoice(applicationContext) }
+    private val previewSpeakerLazy = lazy { Speaker(applicationContext) }
+    private val previewVoice by previewVoiceLazy
+    private val previewSpeaker by previewSpeakerLazy
 
     // Mise à jour
     private lateinit var updateCard: LinearLayout
@@ -76,6 +91,12 @@ class MainActivity : Activity() {
         super.onPause()
     }
 
+    override fun onDestroy() {
+        if (previewVoiceLazy.isInitialized()) previewVoice.stop()
+        if (previewSpeakerLazy.isInitialized()) previewSpeaker.shutdown()
+        super.onDestroy()
+    }
+
     // ---------- Construction de l'écran ----------
 
     private fun buildUi() {
@@ -94,10 +115,14 @@ class MainActivity : Activity() {
         root.addView(stateCard())
         root.addView(setupCard())
         root.addView(geminiCard())
+        root.addView(voiceCard())
         root.addView(optionsCard())
 
         root.addView(ui.primaryButton("Prendre une photo de test") { testCapture() }.apply {
             (layoutParams as LinearLayout.LayoutParams).topMargin = ui.dp(18)
+        })
+        root.addView(ui.secondaryButton("Historique des photos") {
+            startActivity(Intent(this, HistoryActivity::class.java))
         })
         root.addView(ui.secondaryButton("Enregistrer") {
             save()
@@ -109,7 +134,8 @@ class MainActivity : Activity() {
             toast("Gemini a oublié les photos précédentes")
         })
         root.addView(ui.text(
-            "Astuce : ajoute la tuile « Photo → Gemini » dans tes réglages rapides " +
+            "Double appui rapide sur le bouton de volume : Gemini répète sa dernière réponse.\n\n" +
+                "Astuce : ajoute la tuile « Photo → Gemini » dans tes réglages rapides " +
                 "(glisse depuis le haut, icône crayon) pour activer ou désactiver en un geste.",
             13f, Palette.MUTED,
         ).apply { setPadding(ui.dp(4), ui.dp(18), ui.dp(4), 0) })
@@ -221,10 +247,103 @@ class MainActivity : Activity() {
         })
         if (Prefs.useVolumeUp(this@MainActivity)) volUp.isChecked = true else volDown.isChecked = true
 
-        speak = option("Lire la réponse à voix haute (Bluetooth inclus)", Prefs.speak(this@MainActivity))
         vibrate = option("Vibrer quand la photo est prise", Prefs.vibrate(this@MainActivity))
-        addView(speak)
         addView(vibrate)
+    }
+
+    private fun voiceCard() = ui.card().apply {
+        val ctx = this@MainActivity
+        addView(ui.sectionTitle("Voix"))
+        speak = option("Lire la réponse à voix haute (Bluetooth inclus)", Prefs.speak(ctx)).apply {
+            setPadding(0, 0, 0, 0)
+        }
+        addView(speak)
+
+        addView(ui.label("Quelle voix ?"))
+        voiceGemini = radio("Gemini · naturelle")
+        voicePhone = radio("Téléphone · instantanée")
+        addView(RadioGroup(ctx).apply {
+            orientation = RadioGroup.HORIZONTAL
+            addView(voiceGemini)
+            addView(voicePhone)
+        })
+        if (Prefs.useGeminiVoice(ctx)) voiceGemini.isChecked = true else voicePhone.isChecked = true
+        addView(ui.text(
+            "La voix Gemini démarre environ une seconde plus tard. Si elle est indisponible " +
+                "(réseau, quota gratuit), l'appli prend automatiquement la voix du téléphone.",
+            13f, Palette.MUTED,
+        ).apply { setPadding(0, ui.dp(6), 0, 0) })
+
+        addView(ui.label("Voix Gemini"))
+        selectedVoice = Prefs.geminiVoice(ctx)
+        val chipsRow = LinearLayout(ctx)
+        for (choice in Prefs.GEMINI_VOICES) {
+            val chip = ui.chip(choice.label) {
+                selectedVoice = choice.id
+                refreshVoiceChips()
+            }
+            voiceChips.add(choice.id to chip)
+            chipsRow.addView(chip)
+        }
+        addView(HorizontalScrollView(ctx).apply {
+            isHorizontalScrollBarEnabled = false
+            addView(chipsRow)
+        })
+        refreshVoiceChips()
+
+        rateLabel = ui.label("")
+        addView(rateLabel)
+        rateBar = SeekBar(ctx).apply {
+            max = 8 // 0,7× … 1,5× par pas de 0,1
+            progress = ((Prefs.speechRate(ctx) - 0.7f) * 10).toInt().coerceIn(0, 8)
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(bar: SeekBar?, value: Int, fromUser: Boolean) = refreshRateLabel()
+                override fun onStartTrackingTouch(bar: SeekBar?) {}
+                override fun onStopTrackingTouch(bar: SeekBar?) {}
+            })
+        }
+        addView(rateBar)
+        refreshRateLabel()
+
+        waitSound = option("Petit bip pendant que Gemini réfléchit", Prefs.waitSound(ctx))
+        addView(waitSound)
+        addView(ui.secondaryButton("Écouter un exemple") { previewVoiceSample() })
+    }
+
+    private fun currentRate() = 0.7f + rateBar.progress / 10f
+
+    private fun refreshRateLabel() {
+        rateLabel.text = "Vitesse de lecture : ${"%.1f".format(currentRate())}×"
+    }
+
+    private fun refreshVoiceChips() {
+        for ((id, chip) in voiceChips) ui.styleChip(chip, id == selectedVoice)
+    }
+
+    /** Lit une phrase d'exemple avec les réglages affichés (même avant d'activer le système). */
+    private fun previewVoiceSample() {
+        save()
+        val sample = "Bonjour ! Voici ma voix pour lire les réponses de Gemini."
+        val rate = currentRate()
+        previewVoice.stop()
+        previewSpeaker.stop()
+        if (!voiceGemini.isChecked) {
+            previewSpeaker.speak(sample, rate)
+            return
+        }
+        if (Prefs.apiKey(this).isEmpty()) {
+            toast("Saisis d'abord ta clé API Gemini")
+            return
+        }
+        toast("Préparation de la voix Gemini…")
+        Thread {
+            try {
+                previewVoice.speak(sample, rate) {}
+            } catch (e: Exception) {
+                runOnUiThread { toast("Voix Gemini indisponible : ${e.message}. Voix du téléphone utilisée.") }
+                previewSpeaker.speak(sample, rate)
+            }
+        }.start()
     }
 
     private fun radio(label: String) = RadioButton(this).apply {
@@ -274,15 +393,21 @@ class MainActivity : Activity() {
     }
 
     private fun save() {
-        if (!::apiKey.isInitialized) return
+        if (!::vibrate.isInitialized) return // écran pas encore construit (vibrate = dernier réglage créé)
         Prefs.save(
             this,
-            apiKey.text.toString(),
-            model.text.toString(),
-            prompt.text.toString(),
-            speak.isChecked,
-            vibrate.isChecked,
-            volUp.isChecked,
+            Prefs.Settings(
+                apiKey = apiKey.text.toString(),
+                model = model.text.toString(),
+                prompt = prompt.text.toString(),
+                speak = speak.isChecked,
+                vibrate = vibrate.isChecked,
+                useVolumeUp = volUp.isChecked,
+                useGeminiVoice = voiceGemini.isChecked,
+                geminiVoice = selectedVoice,
+                speechRate = currentRate(),
+                waitSound = waitSound.isChecked,
+            ),
         )
     }
 

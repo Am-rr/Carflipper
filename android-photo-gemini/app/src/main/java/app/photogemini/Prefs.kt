@@ -2,7 +2,7 @@ package app.photogemini
 
 import android.content.Context
 
-/** Un modèle Gemini proposé dans l'appli (raccourci sous la case « Modèle »). */
+/** Un choix proposé en pastille dans l'appli (modèle ou voix) : identifiant + texte affiché. */
 data class ModelChoice(val id: String, val label: String)
 
 /** Réglages enregistrés sur le téléphone (stockage privé de l'appli). */
@@ -19,6 +19,20 @@ object Prefs {
         ModelChoice("gemini-3.8-flash", "3.8 Flash · gratuit"),
         ModelChoice("gemini-3.5-flash-lite", "3.5 Flash-Lite · gratuit, rapide"),
         ModelChoice("gemini-4-neon", "4 Neon · payant"),
+    )
+
+    /** Modèle de voix de Gemini : rapide, gratuit avec une clé AI Studio. */
+    const val TTS_MODEL = "gemini-3.8-flash-lite-tts"
+    const val DEFAULT_VOICE = "Achird"
+
+    /** Quelques voix de Gemini (elles parlent toutes français ; le nom décrit le timbre). */
+    val GEMINI_VOICES = listOf(
+        ModelChoice("Achird", "Achird · amicale"),
+        ModelChoice("Kore", "Kore · ferme"),
+        ModelChoice("Charon", "Charon · posée"),
+        ModelChoice("Aoede", "Aoede · légère"),
+        ModelChoice("Iapetus", "Iapetus · claire"),
+        ModelChoice("Puck", "Puck · enjouée"),
     )
 
     /** Modèles que Google a fermés aux nouvelles clés : on bascule sur le modèle par défaut. */
@@ -40,22 +54,42 @@ object Prefs {
     fun vibrate(c: Context): Boolean = sp(c).getBoolean("vibrate", true)
     fun useVolumeUp(c: Context): Boolean = sp(c).getBoolean("use_volume_up", true)
 
-    fun save(
-        c: Context,
-        apiKey: String,
-        model: String,
-        prompt: String,
-        speak: Boolean,
-        vibrate: Boolean,
-        useVolumeUp: Boolean,
-    ) {
+    /** true = voix naturelle de Gemini (petit délai), false = voix du téléphone (instantanée). */
+    fun useGeminiVoice(c: Context): Boolean = sp(c).getBoolean("gemini_voice_on", true)
+    fun geminiVoice(c: Context): String = sp(c).getString("gemini_voice", "").orEmpty().ifEmpty { DEFAULT_VOICE }
+
+    /** Vitesse de lecture : 1.0 = normale. */
+    fun speechRate(c: Context): Float = sp(c).getFloat("speech_rate", 1.0f)
+
+    /** Petit bip régulier pendant que Gemini réfléchit. */
+    fun waitSound(c: Context): Boolean = sp(c).getBoolean("wait_sound", true)
+
+    /** Tous les réglages modifiables dans l'écran principal. */
+    data class Settings(
+        val apiKey: String,
+        val model: String,
+        val prompt: String,
+        val speak: Boolean,
+        val vibrate: Boolean,
+        val useVolumeUp: Boolean,
+        val useGeminiVoice: Boolean,
+        val geminiVoice: String,
+        val speechRate: Float,
+        val waitSound: Boolean,
+    )
+
+    fun save(c: Context, s: Settings) {
         sp(c).edit()
-            .putString("api_key", apiKey.trim())
-            .putString("model", model.trim())
-            .putString("prompt", prompt.trim())
-            .putBoolean("speak", speak)
-            .putBoolean("vibrate", vibrate)
-            .putBoolean("use_volume_up", useVolumeUp)
+            .putString("api_key", s.apiKey.trim())
+            .putString("model", s.model.trim())
+            .putString("prompt", s.prompt.trim())
+            .putBoolean("speak", s.speak)
+            .putBoolean("vibrate", s.vibrate)
+            .putBoolean("use_volume_up", s.useVolumeUp)
+            .putBoolean("gemini_voice_on", s.useGeminiVoice)
+            .putString("gemini_voice", s.geminiVoice)
+            .putFloat("speech_rate", s.speechRate)
+            .putBoolean("wait_sound", s.waitSound)
             .apply()
     }
 }

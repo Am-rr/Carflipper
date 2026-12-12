@@ -1,20 +1,12 @@
 package app.photogemini
 
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.graphics.Matrix
-import android.media.ExifInterface
 import android.util.Base64
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.ByteArrayInputStream
-import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
-import kotlin.math.max
-import kotlin.math.min
 
 /**
  * Envoie la photo + la consigne fixe à l'API Gemini et garde l'historique de la conversation
@@ -22,6 +14,14 @@ import kotlin.math.min
  * Cette conversation est propre à l'appli : elle n'apparaît pas dans l'appli Gemini.
  */
 class GeminiClient(private val context: Context) {
+
+    private companion object {
+        /** La réponse est faite pour être écoutée : on le dit à Gemini. */
+        const val SPOKEN_STYLE =
+            "Ta réponse sera lue à voix haute dans des écouteurs. Réponds dans la langue de la consigne, " +
+                "en phrases courtes et naturelles, comme à l'oral. Pas de listes, pas de titres, " +
+                "pas de symboles de mise en forme, pas d'émojis. Va à l'essentiel."
+    }
 
     /** Paires (consigne envoyée, réponse de Gemini). */
     private val history = ArrayList<Pair<String, String>>()
@@ -31,9 +31,9 @@ class GeminiClient(private val context: Context) {
         history.clear()
     }
 
-    /** Appel bloquant : à lancer hors du thread principal. */
+    /** Appel bloquant : à lancer hors du thread principal. [photo] est déjà réduite (voir Photos.resize). */
     @Synchronized
-    fun ask(jpeg: ByteArray): String {
+    fun ask(photo: ByteArray): String {
         val key = Prefs.apiKey(context)
         if (key.isEmpty()) throw IllegalStateException("Clé API Gemini manquante. Ouvre l'appli pour la saisir.")
         val prompt = Prefs.prompt(context)
@@ -44,7 +44,7 @@ class GeminiClient(private val context: Context) {
             contents.put(turn("user", JSONArray().put(JSONObject().put("text", "$oldPrompt [photo envoyée]"))))
             contents.put(turn("model", JSONArray().put(JSONObject().put("text", oldReply))))
         }
-        val imageB64 = Base64.encodeToString(shrink(jpeg), Base64.NO_WRAP)
+        val imageB64 = Base64.encodeToString(photo, Base64.NO_WRAP)
         contents.put(
             turn(
                 "user",
@@ -53,7 +53,9 @@ class GeminiClient(private val context: Context) {
                     .put(JSONObject().put("text", prompt)),
             ),
         )
-        val body = JSONObject().put("contents", contents)
+        val body = JSONObject()
+            .put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", SPOKEN_STYLE))))
+            .put("contents", contents)
         // Réflexion « basse » : réponse plus rapide, largement suffisante pour décrire une photo.
         if (supportsLowThinking(model)) {
             body.put("generationConfig", JSONObject().put("thinkingConfig", JSONObject().put("thinkingLevel", "low")))
@@ -121,37 +123,5 @@ class GeminiClient(private val context: Context) {
         val block = json.optJSONObject("promptFeedback")?.optString("blockReason").orEmpty()
         if (block.isNotEmpty()) throw IOException("Réponse bloquée par Gemini ($block)")
         throw IOException("Gemini n'a renvoyé aucun texte")
-    }
-
-    /** Réduit la photo (≈1600 px max), la remet à l'endroit (EXIF) et la recompresse en JPEG. */
-    private fun shrink(jpeg: ByteArray, maxSide: Int = 1600): ByteArray {
-        val rotation = try {
-            when (ExifInterface(ByteArrayInputStream(jpeg))
-                .getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
-                ExifInterface.ORIENTATION_ROTATE_90 -> 90f
-                ExifInterface.ORIENTATION_ROTATE_180 -> 180f
-                ExifInterface.ORIENTATION_ROTATE_270 -> 270f
-                else -> 0f
-            }
-        } catch (_: Exception) {
-            0f
-        }
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size, bounds)
-        var sample = 1
-        while (max(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxSide) sample *= 2
-        val opts = BitmapFactory.Options().apply { inSampleSize = sample }
-        val bmp = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size, opts) ?: return jpeg
-        val scale = min(1f, maxSide.toFloat() / max(bmp.width, bmp.height))
-        val matrix = Matrix().apply {
-            postScale(scale, scale)
-            postRotate(rotation)
-        }
-        val out = Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, matrix, true)
-        val stream = ByteArrayOutputStream()
-        out.compress(Bitmap.CompressFormat.JPEG, 85, stream)
-        if (out !== bmp) out.recycle()
-        bmp.recycle()
-        return stream.toByteArray()
     }
 }
