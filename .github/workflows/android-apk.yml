@@ -37,5 +37,5 @@ jobs:
           tag_name: apk-${{ github.run_number }}
           name: Photo → Gemini APK n°${{ github.run_number }}
           target_commitish: ${{ github.sha }}
-          prerelease: true
+          make_latest: true
           files: android-photo-gemini/PhotoGemini.apk
