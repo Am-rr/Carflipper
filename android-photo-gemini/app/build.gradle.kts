@@ -11,8 +11,22 @@ android {
         applicationId = "app.photogemini"
         minSdk = 29
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        // Numéro de la compilation GitHub (apk-N) : sert à détecter les mises à jour dans l'appli.
+        val build = (project.findProperty("buildNumber") as String?)?.toIntOrNull() ?: 1
+        versionCode = build
+        versionName = "1.$build"
+    }
+
+    // Toujours la même clé de signature : Android accepte alors d'installer
+    // une nouvelle version par-dessus l'ancienne (sans désinstaller, réglages gardés).
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("signing/photogemini.p12")
+            storeType = "pkcs12"
+            storePassword = "photogemini"
+            keyAlias = "photogemini"
+            keyPassword = "photogemini"
+        }
     }
 
     buildTypes {

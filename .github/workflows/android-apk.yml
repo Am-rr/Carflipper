@@ -24,13 +24,18 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
       - name: Build debug APK
-        run: ./gradlew assembleDebug --no-daemon
+        # buildNumber = numéro de version de l'APK, identique au tag apk-N de la Release
+        run: ./gradlew assembleDebug --no-daemon -PbuildNumber=${{ github.run_number }}
       - uses: actions/upload-artifact@v4
         with:
           name: photo-gemini-debug-apk
           path: android-photo-gemini/app/build/outputs/apk/debug/app-debug.apk
       - name: Rename APK
         run: cp app/build/outputs/apk/debug/app-debug.apk PhotoGemini.apk
+      - name: Check signature (must always be « Photo Gemini »)
+        run: |
+          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          "$BT/apksigner" verify --print-certs PhotoGemini.apk | grep -i "CN=Photo Gemini"
       # Release = lien de téléchargement direct, utilisable depuis un téléphone
       - uses: softprops/action-gh-release@v2
         with:

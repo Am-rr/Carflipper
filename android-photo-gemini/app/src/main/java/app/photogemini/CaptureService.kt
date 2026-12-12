@@ -83,10 +83,7 @@ class CaptureService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_STOP) {
-            stopSelf()
-            return START_NOT_STICKY
-        }
+        if (intent?.action == ACTION_STOP) stopSelf()
         return START_NOT_STICKY
     }
 
@@ -181,6 +178,7 @@ class CaptureService : Service() {
         try {
             TileService.requestListeningState(this, ComponentName(this, ActivationTileService::class.java))
         } catch (_: Exception) {
+            // tuile pas encore ajoutée par l'utilisateur : rien à rafraîchir
         }
     }
 }

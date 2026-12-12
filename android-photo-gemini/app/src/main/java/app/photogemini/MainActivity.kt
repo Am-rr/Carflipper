@@ -5,14 +5,15 @@ import android.app.Activity
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
-import android.text.InputType
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.View
-import android.widget.Button
-import android.widget.CompoundButton
 import android.widget.EditText
+import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.RadioGroup
@@ -21,11 +22,29 @@ import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 
-/** Écran de réglages : clé API, consigne, activation. Tout est construit en code (pas de fichier de mise en page). */
+/**
+ * Écran de réglages, en cartes sur fond sombre.
+ * Tout est construit en code (voir Ui.kt) : pas de fichier de mise en page.
+ */
 class MainActivity : Activity() {
 
-    private lateinit var status: TextView
+    private val ui = Ui(this)
+
+    // Carte « état »
+    private lateinit var stateCard: LinearLayout
+    private lateinit var stateTitle: TextView
+    private lateinit var stateHint: TextView
     private lateinit var masterSwitch: Switch
+    private var updatingSwitch = false
+
+    // Carte « mise en route »
+    private lateinit var cameraRow: StatusRow
+    private lateinit var accessRow: StatusRow
+    private lateinit var keyRow: StatusRow
+    private lateinit var accessButton: View
+    private lateinit var permButton: View
+
+    // Réglages
     private lateinit var apiKey: EditText
     private lateinit var model: EditText
     private lateinit var prompt: EditText
@@ -33,13 +52,18 @@ class MainActivity : Activity() {
     private lateinit var vibrate: Switch
     private lateinit var volUp: RadioButton
     private lateinit var volDown: RadioButton
-    private var updatingSwitch = false
+    private val modelChips = mutableListOf<Pair<String, TextView>>()
+
+    // Mise à jour
+    private lateinit var updateCard: LinearLayout
+    private lateinit var updateTitle: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         title = getString(R.string.app_name)
         buildUi()
         if (Prefs.apiKey(this).isEmpty()) requestBasicPermissions()
+        checkForUpdate()
     }
 
     override fun onResume() {
@@ -52,103 +76,173 @@ class MainActivity : Activity() {
         super.onPause()
     }
 
+    // ---------- Construction de l'écran ----------
+
     private fun buildUi() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(16), dp(16), dp(32))
+            setPadding(ui.dp(18), ui.dp(20), ui.dp(18), ui.dp(36))
         }
-        val scroll = ScrollView(this).apply {
+        setContentView(ScrollView(this).apply {
             fitsSystemWindows = true
+            setBackgroundColor(Palette.BG)
             addView(root)
-        }
-        setContentView(scroll)
-
-        root.addView(TextView(this).apply {
-            text = "Photo → Gemini"
-            textSize = 24f
         })
 
-        status = TextView(this).apply {
-            textSize = 15f
-            setPadding(0, dp(12), 0, dp(12))
-        }
-        root.addView(status)
+        root.addView(header())
+        root.addView(updateCard())
+        root.addView(stateCard())
+        root.addView(setupCard())
+        root.addView(geminiCard())
+        root.addView(optionsCard())
 
-        masterSwitch = Switch(this).apply {
-            text = "ACTIVER (volume = photo)"
-            textSize = 18f
+        root.addView(ui.primaryButton("Prendre une photo de test") { testCapture() }.apply {
+            (layoutParams as LinearLayout.LayoutParams).topMargin = ui.dp(18)
+        })
+        root.addView(ui.secondaryButton("Enregistrer") {
+            save()
+            toast("Enregistré")
+            refreshStatus()
+        })
+        root.addView(ui.secondaryButton("Nouvelle conversation") {
+            CaptureService.resetConversation()
+            toast("Gemini a oublié les photos précédentes")
+        })
+        root.addView(ui.text(
+            "Astuce : ajoute la tuile « Photo → Gemini » dans tes réglages rapides " +
+                "(glisse depuis le haut, icône crayon) pour activer ou désactiver en un geste.",
+            13f, Palette.MUTED,
+        ).apply { setPadding(ui.dp(4), ui.dp(18), ui.dp(4), 0) })
+    }
+
+    private fun header() = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(ui.dp(4), 0, ui.dp(4), ui.dp(4))
+        addView(ui.text("Photo → Gemini", 30f).apply { typeface = android.graphics.Typeface.SERIF })
+        addView(ui.text("Un appui sur le volume, une photo, la réponse à l'oreille.", 14f, Palette.MUTED)
+            .apply { setPadding(0, ui.dp(4), 0, 0) })
+        addView(ui.text("Version n°${Updater.installedVersion(this@MainActivity)}", 12f, Palette.HINT)
+            .apply { setPadding(0, ui.dp(6), 0, 0) })
+    }
+
+    private fun updateCard() = ui.card().apply {
+        updateCard = this
+        visibility = View.GONE
+        background = ui.rounded(0x26D97757, 20, Palette.ACCENT)
+        updateTitle = ui.text("", 17f, bold = true)
+        addView(updateTitle)
+        addView(ui.text(
+            "Télécharge-la, ouvre le fichier puis appuie sur « Mettre à jour ». Tes réglages sont gardés.",
+            14f, Palette.MUTED,
+        ).apply { setPadding(0, ui.dp(4), 0, 0) })
+        addView(ui.primaryButton("Télécharger la mise à jour") { openUrl(Updater.DOWNLOAD_URL) })
+    }
+
+    private fun stateCard() = ui.card().apply {
+        stateCard = this
+        stateTitle = ui.text("", 24f, bold = true)
+        stateHint = ui.text("", 14f, Palette.MUTED).apply { setPadding(0, ui.dp(2), 0, 0) }
+        val texts = LinearLayout(this@MainActivity).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            addView(stateTitle)
+            addView(stateHint)
+        }
+        masterSwitch = Switch(this@MainActivity).apply {
+            scaleX = 1.25f
+            scaleY = 1.25f
             setOnCheckedChangeListener { _, checked -> if (!updatingSwitch) onMasterToggled(checked) }
         }
-        root.addView(masterSwitch)
+        addView(ui.row(texts, masterSwitch))
+    }
 
-        root.addView(button("1. Autoriser les boutons de volume (accessibilité)") {
+    private fun setupCard() = ui.card().apply {
+        addView(ui.sectionTitle("Mise en route"))
+        cameraRow = ui.statusRow()
+        accessRow = ui.statusRow()
+        keyRow = ui.statusRow()
+        addView(cameraRow.view)
+        addView(accessRow.view)
+        addView(keyRow.view)
+        permButton = ui.secondaryButton("Autoriser caméra et notifications") { requestBasicPermissions() }
+        accessButton = ui.secondaryButton("Autoriser les boutons de volume") {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-            Toast.makeText(this, "Cherche « Photo → Gemini » et active-le", Toast.LENGTH_LONG).show()
+            toast("Cherche « Photo → Gemini » et active-le")
+        }
+        addView(permButton)
+        addView(accessButton)
+    }
+
+    private fun geminiCard() = ui.card().apply {
+        addView(ui.sectionTitle("Gemini"))
+
+        addView(ui.label("Clé API"))
+        apiKey = ui.field(Prefs.apiKey(this@MainActivity), "AIza…", secret = true)
+        addView(apiKey)
+        addView(ui.text("Obtenir une clé gratuite sur aistudio.google.com/apikey ›", 13f, Palette.ACCENT).apply {
+            setPadding(0, ui.dp(8), 0, 0)
+            setOnClickListener { openUrl("https://aistudio.google.com/apikey") }
         })
-        root.addView(button("2. Autoriser caméra et notifications") { requestBasicPermissions() })
 
-        root.addView(label("Clé API Gemini (aistudio.google.com/apikey)"))
-        apiKey = edit(Prefs.apiKey(this), "AIza…").apply {
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+        addView(ui.label("Modèle"))
+        model = ui.field(Prefs.model(this@MainActivity), Prefs.DEFAULT_MODEL)
+        model.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: Editable?) = refreshChips()
+        })
+        addView(model)
+        val chipsRow = LinearLayout(this@MainActivity).apply { setPadding(0, ui.dp(10), 0, 0) }
+        for (choice in Prefs.MODEL_CHOICES) {
+            val chip = ui.chip(choice.label) { model.setText(choice.id) }
+            modelChips.add(choice.id to chip)
+            chipsRow.addView(chip)
         }
-        root.addView(apiKey)
+        addView(HorizontalScrollView(this@MainActivity).apply {
+            isHorizontalScrollBarEnabled = false
+            addView(chipsRow)
+        })
+        refreshChips()
 
-        root.addView(label("Modèle Gemini"))
-        model = edit(Prefs.model(this), Prefs.DEFAULT_MODEL)
-        root.addView(model)
+        addView(ui.label("Consigne envoyée avec chaque photo"))
+        prompt = ui.field(Prefs.prompt(this@MainActivity), Prefs.DEFAULT_PROMPT, multiLine = true)
+        addView(prompt)
+    }
 
-        root.addView(label("Consigne envoyée avec chaque photo"))
-        prompt = edit(Prefs.prompt(this), Prefs.DEFAULT_PROMPT).apply {
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
-            minLines = 3
-        }
-        root.addView(prompt)
-
-        root.addView(label("Bouton qui déclenche la photo"))
-        volUp = RadioButton(this).apply { text = "Volume +" }
-        volDown = RadioButton(this).apply { text = "Volume −" }
-        root.addView(RadioGroup(this).apply {
+    private fun optionsCard() = ui.card().apply {
+        addView(ui.sectionTitle("Options"))
+        addView(ui.label("Bouton qui prend la photo"))
+        volUp = radio("Volume +")
+        volDown = radio("Volume −")
+        addView(RadioGroup(this@MainActivity).apply {
             orientation = RadioGroup.HORIZONTAL
             addView(volUp)
             addView(volDown)
         })
-        if (Prefs.useVolumeUp(this)) volUp.isChecked = true else volDown.isChecked = true
+        if (Prefs.useVolumeUp(this@MainActivity)) volUp.isChecked = true else volDown.isChecked = true
 
-        speak = Switch(this).apply {
-            text = "Lire la réponse à voix haute (Bluetooth inclus)"
-            isChecked = Prefs.speak(this@MainActivity)
-        }
-        vibrate = Switch(this).apply {
-            text = "Vibration courte quand la photo est prise"
-            isChecked = Prefs.vibrate(this@MainActivity)
-        }
-        root.addView(speak)
-        root.addView(vibrate)
-
-        root.addView(button("Enregistrer") {
-            save()
-            Toast.makeText(this, "Enregistré", Toast.LENGTH_SHORT).show()
-            refreshStatus()
-        })
-        root.addView(button("Test : prendre une photo maintenant") {
-            save()
-            if (!CaptureService.requestCapture()) {
-                Toast.makeText(this, "Active d'abord le système (interrupteur du haut)", Toast.LENGTH_LONG).show()
-            } else {
-                Toast.makeText(this, "Photo en cours… la réponse arrive dans la notification", Toast.LENGTH_LONG).show()
-            }
-        })
-        root.addView(button("Nouvelle conversation avec Gemini (oublier les photos précédentes)") {
-            CaptureService.resetConversation()
-            Toast.makeText(this, "Conversation réinitialisée", Toast.LENGTH_SHORT).show()
-        })
-        root.addView(TextView(this).apply {
-            text = "Astuce : ajoute la tuile « Photo → Gemini » dans tes réglages rapides " +
-                "(glisse depuis le haut, icône crayon) pour activer / désactiver en un tap."
-            textSize = 13f
-            setPadding(0, dp(16), 0, 0)
-        })
+        speak = option("Lire la réponse à voix haute (Bluetooth inclus)", Prefs.speak(this@MainActivity))
+        vibrate = option("Vibrer quand la photo est prise", Prefs.vibrate(this@MainActivity))
+        addView(speak)
+        addView(vibrate)
     }
+
+    private fun radio(label: String) = RadioButton(this).apply {
+        text = label
+        textSize = 15f
+        setTextColor(Palette.TEXT)
+        setPadding(ui.dp(4), 0, ui.dp(20), 0)
+    }
+
+    private fun option(label: String, checked: Boolean) = Switch(this).apply {
+        text = label
+        textSize = 15f
+        setTextColor(Palette.TEXT)
+        isChecked = checked
+        setPadding(0, ui.dp(12), 0, 0)
+    }
+
+    // ---------- Actions ----------
 
     private fun onMasterToggled(checked: Boolean) {
         save()
@@ -159,7 +253,7 @@ class MainActivity : Activity() {
                 return
             }
             if (Prefs.apiKey(this).isEmpty()) {
-                Toast.makeText(this, "Saisis d'abord ta clé API Gemini", Toast.LENGTH_LONG).show()
+                toast("Saisis d'abord ta clé API Gemini")
                 setSwitch(false)
                 return
             }
@@ -168,6 +262,15 @@ class MainActivity : Activity() {
             CaptureService.stop(this)
         }
         masterSwitch.postDelayed({ refreshStatus() }, 500)
+    }
+
+    private fun testCapture() {
+        save()
+        if (CaptureService.requestCapture()) {
+            toast("Photo en cours… la réponse arrive dans la notification")
+        } else {
+            toast("Active d'abord le système (interrupteur en haut)")
+        }
     }
 
     private fun save() {
@@ -183,16 +286,43 @@ class MainActivity : Activity() {
         )
     }
 
+    /** Demande à GitHub (en arrière-plan) s'il existe une version plus récente. */
+    private fun checkForUpdate() {
+        val app = applicationContext
+        Thread {
+            val newer = Updater.newerVersion(app) ?: return@Thread
+            runOnUiThread {
+                if (isFinishing) return@runOnUiThread
+                updateTitle.text = "Nouvelle version n°$newer disponible"
+                updateCard.visibility = View.VISIBLE
+            }
+        }.start()
+    }
+
+    // ---------- Affichage de l'état ----------
+
     private fun refreshStatus() {
         val running = CaptureService.running
         setSwitch(running)
-        fun mark(ok: Boolean) = if (ok) "✅" else "❌"
-        status.text = buildString {
-            appendLine("${mark(running)} Système ${if (running) "ACTIVÉ" else "désactivé"}")
-            appendLine("${mark(hasCamera())} Permission caméra")
-            appendLine("${mark(isAccessibilityOn())} Boutons de volume (accessibilité)")
-            append("${mark(Prefs.apiKey(this@MainActivity).isNotEmpty())} Clé API Gemini")
-        }
+        val key = if (Prefs.useVolumeUp(this)) "Volume +" else "Volume −"
+        stateTitle.text = if (running) "Activé" else "Désactivé"
+        stateTitle.setTextColor(if (running) Palette.ACCENT else Palette.TEXT)
+        stateHint.text = if (running) "$key prend une photo et l'envoie à Gemini." else "Le volume fonctionne normalement."
+        stateCard.background = ui.rounded(Palette.CARD, 20, if (running) Palette.ACCENT else Palette.BORDER)
+
+        val camera = hasCamera()
+        val access = isAccessibilityOn()
+        val hasKey = Prefs.apiKey(this).isNotEmpty()
+        cameraRow.set(camera, if (camera) "Caméra autorisée" else "Caméra pas encore autorisée")
+        accessRow.set(access, if (access) "Boutons de volume captés" else "Accessibilité à activer")
+        keyRow.set(hasKey, if (hasKey) "Clé API enregistrée" else "Clé API manquante")
+        permButton.visibility = if (camera) View.GONE else View.VISIBLE
+        accessButton.visibility = if (access) View.GONE else View.VISIBLE
+    }
+
+    private fun refreshChips() {
+        val current = model.text.toString().trim()
+        for ((id, chip) in modelChips) ui.styleChip(chip, id == current)
     }
 
     private fun setSwitch(value: Boolean) {
@@ -200,6 +330,8 @@ class MainActivity : Activity() {
         masterSwitch.isChecked = value
         updatingSwitch = false
     }
+
+    // ---------- Permissions et utilitaires ----------
 
     private fun hasCamera() =
         checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
@@ -224,27 +356,13 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
-
-    private fun label(text: String) = TextView(this).apply {
-        this.text = text
-        textSize = 14f
-        setPadding(0, dp(14), 0, dp(2))
+    private fun openUrl(url: String) {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        } catch (_: Exception) {
+            toast("Aucun navigateur trouvé")
+        }
     }
 
-    private fun edit(value: String, hint: String) = EditText(this).apply {
-        setText(value)
-        this.hint = hint
-        setSingleLine(false)
-    }
-
-    private fun button(text: String, onClick: () -> Unit) = Button(this).apply {
-        this.text = text
-        isAllCaps = false
-        setOnClickListener { onClick() }
-        layoutParams = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT,
-        ).apply { topMargin = dp(8) }
-    }
+    private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_LONG).show()
 }
